@@ -324,6 +324,7 @@ function tryFormatHtml(source) {
         const root = doc.getElementById("__root_format_wrapper__");
         if (!root) return source || "";
         const voidTags = new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
+        const rawTextTags = new Set(["script", "style", "pre", "textarea"]);
         const indentUnit = "  ";
         let out = "";
         function serialize(node, depth) {
@@ -334,6 +335,10 @@ function tryFormatHtml(source) {
                     if (text) out += `${indent}${text}\n`;
                     return;
                 }
+                if (child.nodeType === Node.COMMENT_NODE) {
+                    out += `${indent}<!--${child.textContent}-->\n`;
+                    return;
+                }
                 if (child.nodeType !== Node.ELEMENT_NODE) return;
                 const tag = child.tagName.toLowerCase();
                 let open = `<${tag}`;
@@ -342,6 +347,14 @@ function tryFormatHtml(source) {
                 }
                 if (voidTags.has(tag)) {
                     out += `${indent}${open}>\n`;
+                    return;
+                }
+                // Conteúdo "cru" (script, style, pre, textarea): preserva quebras de linha e indentação originais
+                if (rawTextTags.has(tag)) {
+                    const raw = child.textContent.replace(/^\s*\n/, "").replace(/\s+$/, "");
+                    out += `${indent}${open}>\n`;
+                    if (raw) out += `${raw}\n`;
+                    out += `${indent}</${tag}>\n`;
                     return;
                 }
                 out += `${indent}${open}>\n`;
