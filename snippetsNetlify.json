@@ -1302,6 +1302,71 @@
         "72_3a.png",
         "figura_base.png"
       ]
+    },
+    {
+      "id": "sn-1797425563833",
+      "title": "Figura com caixas de texto sobrepostas (borda verde)",
+      "type": "Mídia",
+      "desc": "Imagem com caixas de texto de borda verde posicionadas sobre/ao redor dela (legendas explicativas, balões). Posição e tamanho em %, ajustáveis ao vivo com o snippet \"Editor visual de posição\".",
+      "discipline": "",
+      "segment": [
+        "EF1",
+        "EF2",
+        "EM",
+        "EXT"
+      ],
+      "tags": [
+        "figura",
+        "caixas",
+        "balões",
+        "texto sobre imagem",
+        "posicionamento"
+      ],
+      "code": "<figure class=\"alinhaCentro w80\">\n    <div class=\"fig-caixas\">\n        <img src=\"resources/image/NomeDaImagem.png\" alt=\"DescricaoDaImagem\" class=\"noborder fig-caixas__img\" />\n\n        <div class=\"caixa-verde cx-1\">Texto da caixa 1 com <b>destaque</b>.</div>\n        <div class=\"caixa-verde cx-2\">Texto da caixa 2.</div>\n        <div class=\"caixa-verde cx-3\">Texto da caixa 3.</div>\n    </div>\n    <figcaption>\n        <p class=\"textoCredito\">CreditoAqui</p>\n        <p class=\"textoLegenda\">LegendaAqui</p>\n    </figcaption>\n</figure>",
+      "notes": [
+        "Cada caixa é um <div class=\"caixa-verde cx-N\">; duplicar a linha e a regra .cx-N no CSS para criar mais caixas",
+        "Posição e tamanho (left, top, width, height) ficam em % do contêiner .fig-caixas e não em px",
+        "O aspect-ratio do contêiner define a altura total: ajustar até não sobrar espaço em branco acima/abaixo da figura",
+        "Se mudar o aspect-ratio, converter os top/height das caixas e o top da imagem para a nova altura (ou reposicionar com o editor visual)",
+        "O texto escala com a figura (cqw); em telas estreitas fica pequeno, como os rótulos da própria imagem",
+        "Para ajustar ao vivo no navegador, usar o snippet \"Editor visual de posição\" e abrir o index.html com ?editar no final",
+        "Manter o alt da imagem descrevendo a figura; os textos das caixas são texto real (acessível)"
+      ],
+      "css": "/* Figura com caixas de texto sobrepostas.\n   Tudo em % do contêiner .fig-caixas, então escala junto com a figura. */\n.fig-caixas {\n    position: relative;\n    width: 100%;\n    aspect-ratio: 877 / 748; /* largura / altura da área usada (imagem + caixas) */\n    container-type: inline-size;\n}\n\n.fig-caixas__img {\n    position: absolute;\n    left: 0;\n    top: 20.3%;   /* distância da imagem ao topo do contêiner */\n    width: 100%;\n    height: auto;\n    margin: 0;\n}\n\n.caixa-verde {\n    position: absolute;\n    box-sizing: border-box;\n    padding: 0.5em 0.7em;\n    border: 2px solid #7DC686;\n    border-radius: 0.8em;\n    background: #fff;\n    color: #000;\n    font-size: 16px;\n    font-size: 2cqw; /* acompanha a largura da figura */\n    line-height: 1.25;\n    text-align: left;\n    text-indent: 0;\n    overflow: hidden;\n}\n\n/* Posição e tamanho de cada caixa (left / top / width / height em %) */\n.cx-1 { left: 5%;  top: 0%;  width: 30%; height: 20%; }\n.cx-2 { left: 65%; top: 10%; width: 30%; height: 20%; }\n.cx-3 { left: 5%;  top: 78%; width: 40%; height: 20%; }",
+      "previewImage": ""
+    },
+    {
+      "id": "sn-1797425563834",
+      "title": "Editor visual de posição (ferramenta temporária)",
+      "type": "Outros",
+      "desc": "Script de apoio para posicionar caixas ao vivo no navegador (arrastar, redimensionar, copiar CSS). Só ativa com ?editar na URL. Remover antes de entregar.",
+      "discipline": "",
+      "segment": [
+        "EF1",
+        "EF2",
+        "EM",
+        "EXT"
+      ],
+      "tags": [
+        "editor",
+        "posicionamento",
+        "ferramenta",
+        "ajuste visual",
+        "caixas"
+      ],
+      "code": "<!-- EDITOR VISUAL TEMPORARIO: remover antes de entregar -->\n<script>\n/**\n * Editor visual de posição das caixas (.caixa-verde) sobre a figura.\n *\n * Uso: abra o index.html no navegador com \"?editar\" no final da URL\n * (ex.: index.html?editar). Sem esse parâmetro o script não faz nada.\n *\n * - Arraste a caixa para mover.\n * - Arraste o quadradinho do canto inferior direito para redimensionar.\n * - Teclado (com a caixa selecionada):\n *     setas              move 0,1%      | Shift + setas   move 1%\n *     Ctrl + setas       muda largura/altura 0,1% | Ctrl + Shift + setas 1%\n * - Botão \"Copiar CSS\": copia as regras para colar no <style> do index.html\n *   (substituindo as linhas .cx-... existentes).\n *\n * Depois de posicionar, REMOVA este <script> do index.html.\n */\n(function () {\n    'use strict';\n\n    if (!/[?&]editar(=|&|$)/.test(window.location.search)) {\n        return;\n    }\n\n    /* Edita as caixas verdes e qualquer elemento com o atributo data-editavel.\n       Os elementos precisam estar com position:absolute e medidas em %. */\n    var SELETOR_CAIXA = '.caixa-verde, [data-editavel]';\n    var PASSO_FINO = 0.1;\n    var PASSO_GROSSO = 1;\n    var COR_DESTAQUE = '#e8590c';\n\n    var caixas = [];\n    var selecionada = null;\n    var saida = null;\n\n    function arredondar(valor) {\n        return Math.round(valor * 10) / 10;\n    }\n\n    /* Lê a geometria da caixa em % do contêiner (elemento posicionado pai). */\n    function lerMedidas(caixa) {\n        var pai = caixa.offsetParent || caixa.parentElement;\n        var largura = pai.clientWidth;\n        var altura = pai.clientHeight;\n        return {\n            left: arredondar(caixa.offsetLeft / largura * 100),\n            top: arredondar(caixa.offsetTop / altura * 100),\n            width: arredondar(caixa.offsetWidth / largura * 100),\n            height: arredondar(caixa.offsetHeight / altura * 100)\n        };\n    }\n\n    function aplicarMedidas(caixa, medidas) {\n        caixa.style.left = arredondar(medidas.left) + '%';\n        caixa.style.top = arredondar(medidas.top) + '%';\n        caixa.style.width = Math.max(arredondar(medidas.width), 2) + '%';\n        caixa.style.height = Math.max(arredondar(medidas.height), 2) + '%';\n        atualizarSaida();\n    }\n\n    function nomeDaCaixa(caixa, indice) {\n        for (var i = 0; i < caixa.classList.length; i++) {\n            if (caixa.classList[i].indexOf('cx-') === 0) {\n                return caixa.classList[i];\n            }\n        }\n        return 'cx-' + (indice + 1);\n    }\n\n    function gerarCss() {\n        return caixas.map(function (caixa, indice) {\n            var m = lerMedidas(caixa);\n            return '.' + nomeDaCaixa(caixa, indice) + ' { left: ' + m.left + '%; top: ' + m.top +\n                '%; width: ' + m.width + '%; height: ' + m.height + '%; }';\n        }).join('\\n');\n    }\n\n    function atualizarSaida() {\n        if (saida) {\n            saida.textContent = gerarCss();\n        }\n    }\n\n    function selecionar(caixa) {\n        if (selecionada) {\n            selecionada.style.outline = '';\n            selecionada.style.zIndex = '';\n        }\n        selecionada = caixa;\n        caixa.style.outline = '2px dashed ' + COR_DESTAQUE;\n        caixa.style.zIndex = '10';\n        caixa.focus();\n    }\n\n    /* Inicia arraste: modo \"mover\" ou \"redimensionar\". */\n    function iniciarArraste(evento, caixa, modo) {\n        evento.preventDefault();\n        evento.stopPropagation();\n        selecionar(caixa);\n\n        var pai = caixa.offsetParent || caixa.parentElement;\n        var inicio = lerMedidas(caixa);\n        var x0 = evento.clientX;\n        var y0 = evento.clientY;\n        var alvo = evento.currentTarget;\n\n        alvo.setPointerCapture(evento.pointerId);\n\n        function mover(e) {\n            var dx = (e.clientX - x0) / pai.clientWidth * 100;\n            var dy = (e.clientY - y0) / pai.clientHeight * 100;\n            if (modo === 'mover') {\n                aplicarMedidas(caixa, {\n                    left: inicio.left + dx, top: inicio.top + dy,\n                    width: inicio.width, height: inicio.height\n                });\n            } else {\n                aplicarMedidas(caixa, {\n                    left: inicio.left, top: inicio.top,\n                    width: inicio.width + dx, height: inicio.height + dy\n                });\n            }\n        }\n\n        function soltar(e) {\n            alvo.releasePointerCapture(e.pointerId);\n            alvo.removeEventListener('pointermove', mover);\n            alvo.removeEventListener('pointerup', soltar);\n            alvo.removeEventListener('pointercancel', soltar);\n        }\n\n        alvo.addEventListener('pointermove', mover);\n        alvo.addEventListener('pointerup', soltar);\n        alvo.addEventListener('pointercancel', soltar);\n    }\n\n    function aoPressionarTecla(evento) {\n        var setas = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };\n        var direcao = setas[evento.key];\n        if (!selecionada || !direcao) {\n            return;\n        }\n        evento.preventDefault();\n\n        var passo = evento.shiftKey ? PASSO_GROSSO : PASSO_FINO;\n        var m = lerMedidas(selecionada);\n\n        if (evento.ctrlKey) {\n            m.width += direcao[0] * passo;\n            m.height += direcao[1] * passo;\n        } else {\n            m.left += direcao[0] * passo;\n            m.top += direcao[1] * passo;\n        }\n        aplicarMedidas(selecionada, m);\n    }\n\n    function copiarCss(botao) {\n        var texto = gerarCss();\n        var concluir = function () {\n            var original = botao.textContent;\n            botao.textContent = 'Copiado!';\n            setTimeout(function () { botao.textContent = original; }, 1500);\n        };\n\n        if (navigator.clipboard && navigator.clipboard.writeText) {\n            navigator.clipboard.writeText(texto).then(concluir);\n            return;\n        }\n        var area = document.createElement('textarea');\n        area.value = texto;\n        document.body.appendChild(area);\n        area.select();\n        document.execCommand('copy');\n        document.body.removeChild(area);\n        concluir();\n    }\n\n    function criarPainel() {\n        var painel = document.createElement('div');\n        painel.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:99999;width:420px;max-width:90vw;' +\n            'background:#222;color:#eee;font:12px/1.4 Consolas,monospace;padding:10px;border-radius:8px;' +\n            'box-shadow:0 4px 16px rgba(0,0,0,.4);';\n\n        var ajuda = document.createElement('div');\n        ajuda.style.cssText = 'margin-bottom:6px;font-family:Arial,sans-serif;';\n        ajuda.innerHTML = '<b>Modo edição</b> — arraste para mover; canto inferior direito redimensiona.<br>' +\n            'Setas movem (Shift = 1%); Ctrl+setas mudam largura/altura.';\n\n        saida = document.createElement('pre');\n        saida.style.cssText = 'margin:0 0 8px;white-space:pre-wrap;color:#9be29b;';\n\n        var botao = document.createElement('button');\n        botao.type = 'button';\n        botao.textContent = 'Copiar CSS';\n        botao.style.cssText = 'padding:4px 10px;cursor:pointer;';\n        botao.addEventListener('click', function () { copiarCss(botao); });\n\n        painel.appendChild(ajuda);\n        painel.appendChild(saida);\n        painel.appendChild(botao);\n        document.body.appendChild(painel);\n    }\n\n    function prepararCaixa(caixa) {\n        caixa.tabIndex = 0;\n        caixa.style.cursor = 'move';\n        caixa.style.userSelect = 'none';\n        caixa.style.touchAction = 'none';\n        caixa.style.overflow = 'visible';\n        caixa.style.boxShadow = '0 0 0 1px rgba(232,89,12,.5)';\n\n        var alca = document.createElement('span');\n        alca.style.cssText = 'position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;' +\n            'background:' + COR_DESTAQUE + ';border:1px solid #fff;cursor:nwse-resize;touch-action:none;';\n        caixa.appendChild(alca);\n\n        caixa.addEventListener('pointerdown', function (e) {\n            if (e.target === alca) {\n                return;\n            }\n            iniciarArraste(e, caixa, 'mover');\n        });\n        alca.addEventListener('pointerdown', function (e) {\n            iniciarArraste(e, caixa, 'redimensionar');\n        });\n    }\n\n    function iniciar() {\n        caixas = Array.prototype.slice.call(document.querySelectorAll(SELETOR_CAIXA));\n        if (!caixas.length) {\n            return;\n        }\n        caixas.forEach(prepararCaixa);\n        criarPainel();\n        atualizarSaida();\n        document.addEventListener('keydown', aoPressionarTecla);\n        window.addEventListener('resize', atualizarSaida);\n    }\n\n    if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', iniciar);\n    } else {\n        iniciar();\n    }\n}());\n</script>",
+      "notes": [
+        "Ferramenta temporária de edição: colar o <script> logo antes de </body> do index.html enquanto posiciona; REMOVER antes de entregar o livro",
+        "Só ativa quando a URL termina com ?editar (ex.: index.html?editar); sem isso não faz nada",
+        "Edita elementos com a classe .caixa-verde ou com o atributo data-editavel (precisam estar com position:absolute e medidas em %)",
+        "Arrastar a caixa move; o quadradinho laranja do canto inferior direito redimensiona",
+        "Setas movem 0,1% (Shift = 1%); Ctrl + setas mudam largura e altura",
+        "O botão Copiar CSS copia as regras .cx-... para colar no style do index.html, no lugar das existentes",
+        "Abrir via servidor local se o navegador bloquear arquivos locais (ex.: python -m http.server na pasta que contém geral/ e o livro)",
+        "Usar junto com o snippet \"Figura com caixas de texto sobrepostas\""
+      ],
+      "css": "",
+      "previewImage": ""
     }
   ]
 }
